@@ -11,6 +11,15 @@ fn separate_string_to_digits(input: &str) -> Vec<i32> {
         .collect()
 }
 
+fn separate_string_to_digits_i64(input: &str) -> Vec<i64> {
+    input
+        .bytes()
+        .filter_map(|b| b.checked_sub(b'0'))
+        .filter(|&d| d < 10)
+        .map(|d| d as i64)
+        .collect()
+}
+
 fn find_largest_two_digits(digits_vector: &[i32]) -> (i32, i32) {
     if digits_vector.len() < 2 {
         if digits_vector.is_empty() {
@@ -64,6 +73,70 @@ pub fn calculate_two_digit_joltage(path: &PathBuf) -> i32 {
 
     total_sum
 }
+
+fn part_2(digits: &[i64]) -> Vec<i64> {
+    let mut candidate = vec![0; 12];
+    let mut pos = 0;
+    let mut number_len = digits.len();
+    let mut pattern_len = 12;
+    let mut candidate_range_len = number_len - pattern_len;
+    candidate[0] = 0;
+    let mut i = 0;
+
+    while i < digits.len() {
+        let mut number_found_index = 0;
+
+        for j in 0..=candidate_range_len {
+            if candidate[pos] < digits[i + j] {
+                candidate[pos] = digits[i + j];
+                number_found_index = j;
+            }
+        }
+
+        i += number_found_index + 1;
+        number_len -= number_found_index + 1;
+        pattern_len -= 1;
+
+        if pattern_len == 0 {
+            break;
+        }
+
+        candidate_range_len = number_len - pattern_len;
+        pos += 1;
+    }
+
+    candidate
+}
+
+pub fn calculate_multi_digit_joltage(path: &PathBuf) -> i64 {
+    let mut total_sum: i64 = 0;
+
+    let reader = match utils::buffered_reader(path) {
+        Ok(reader) => reader,
+        Err(e) => {
+            panic!("failed to open {}: {e}", path.display())
+        }
+    };
+
+    for line in reader.lines() {
+        let line = match line {
+            Ok(line) => line,
+            Err(e) => {
+                eprintln!("Warning: skipping a line, read error: {e}");
+                continue;
+            }
+        };
+        let digits_vector = separate_string_to_digits_i64(&line);
+        let result = part_2(&digits_vector);
+        let result = result.iter().fold(0, |acc, &digit| acc * 10 + digit);
+        total_sum += result;
+    }
+
+    total_sum
+}
+
+
+
 
 #[cfg(test)]
 mod tests {

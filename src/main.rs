@@ -20,6 +20,9 @@ fn main() {
     println!("Result for Day 2 Part 2: {:?}", day02_part2);
 
     let day03_part1 = days::day03::calculate_two_digit_joltage(&day03_path);
+    let day03_part2 = days::day03::calculate_multi_digit_joltage(&day03_path);
     println!("==========================================");
-    println!("Result for Day 3 Part 1: {:?}", day03_part1)
+    println!("Result for Day 3 Part 1: {:?}", day03_part1);
+    println!("Result for Day 3 Part 2: {:?}", day03_part2);
+
 }
