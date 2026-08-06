@@ -135,8 +135,50 @@ pub fn calculate_multi_digit_joltage(path: &PathBuf) -> i64 {
     total_sum
 }
 
+#[allow(dead_code)]
+fn part_2_fast(input: &str) -> Option<i64> {
+    const TARGET_LEN: usize = 12;
+    let bytes = input.as_bytes();
+    let total_digits = bytes.iter().filter(|&&b| b.is_ascii_digit()).count();
 
+    if total_digits < TARGET_LEN {
+        return None;
+    }
 
+    // Maximum number of digits that are allowed to be dropped
+    let mut drops_left = total_digits - TARGET_LEN;
+
+    // Fixed u8 stack allocation
+    let mut stack = [0u8; TARGET_LEN];
+    let mut stack_len = 0;
+
+    for &b in bytes {
+        if b.is_ascii_digit() {
+            let digit = b - b'0';
+
+            // Pop smaller digits from stack if drops are still available
+            while stack_len > 0 && drops_left > 0 && stack[stack_len - 1] < digit {
+                stack_len -= 1;
+                drops_left -= 1;
+            }
+
+            if stack_len < TARGET_LEN {
+                stack[stack_len] = digit;
+                stack_len += 1;
+            } else if drops_left > 0 {
+                // Discard current digit
+                drops_left -= 1;
+            }
+        }
+    }
+
+    // Convert the array of digits into a single i64
+    let result = stack
+        .iter()
+        .fold(0i64, |acc, &digit| acc * 10 + digit as i64);
+
+    Some(result)
+}
 
 #[cfg(test)]
 mod tests {
