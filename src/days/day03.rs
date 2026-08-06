@@ -74,7 +74,7 @@ pub fn calculate_two_digit_joltage(path: &PathBuf) -> i32 {
     total_sum
 }
 
-fn part_2(digits: &[i64]) -> Vec<i64> {
+fn find_largest_twelve_digits(digits: &[i64]) -> Vec<i64> {
     let mut candidate = vec![0; 12];
     let mut pos = 0;
     let mut number_len = digits.len();
@@ -127,7 +127,7 @@ pub fn calculate_multi_digit_joltage(path: &PathBuf) -> i64 {
             }
         };
         let digits_vector = separate_string_to_digits_i64(&line);
-        let result = part_2(&digits_vector);
+        let result = find_largest_twelve_digits(&digits_vector);
         let result = result.iter().fold(0, |acc, &digit| acc * 10 + digit);
         total_sum += result;
     }
@@ -136,7 +136,7 @@ pub fn calculate_multi_digit_joltage(path: &PathBuf) -> i64 {
 }
 
 #[allow(dead_code)]
-fn part_2_fast(input: &str) -> Option<i64> {
+fn find_largest_twelve_digits_fast(input: &str) -> Option<i64> {
     const TARGET_LEN: usize = 12;
     let bytes = input.as_bytes();
     let total_digits = bytes.iter().filter(|&&b| b.is_ascii_digit()).count();
