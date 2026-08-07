@@ -2,16 +2,7 @@ use crate::days::utils;
 use std::io::BufRead;
 use std::path::PathBuf;
 
-fn separate_string_to_digits(input: &str) -> Vec<i32> {
-    input
-        .bytes()
-        .filter_map(|b| b.checked_sub(b'0'))
-        .filter(|&d| d < 10)
-        .map(|d| d as i32)
-        .collect()
-}
-
-fn separate_string_to_digits_i64(input: &str) -> Vec<i64> {
+fn extract_digits(input: &str) -> Vec<i64> {
     input
         .bytes()
         .filter_map(|b| b.checked_sub(b'0'))
@@ -20,13 +11,37 @@ fn separate_string_to_digits_i64(input: &str) -> Vec<i64> {
         .collect()
 }
 
-fn find_largest_two_digits(digits_vector: &[i32]) -> (i32, i32) {
+fn sum_lines(path: &PathBuf, func: impl Fn(&str) -> i64) -> i64 {
+    let reader = match utils::buffered_reader(path) {
+        Ok(reader) => reader,
+        Err(e) => {
+            panic!("failed to open {}: {e}", path.display())
+        }
+    };
+    let mut total_sum: i64 = 0;
+
+    for line in reader.lines() {
+        let line = match line {
+            Ok(line) => line,
+            Err(e) => {
+                eprintln!("Warning: skipping a line, read error: {e}");
+                continue;
+            }
+        };
+
+        total_sum += func(&line);
+    }
+
+    total_sum
+}
+
+fn max_two_digit_value(digits_vector: &[i64]) -> i64 {
     if digits_vector.len() < 2 {
         if digits_vector.is_empty() {
-            return (0, 0);
+            return 0;
         }
 
-        return (0, digits_vector[0]);
+        return digits_vector[0];
     }
 
     let mut left = digits_vector[0];
@@ -45,42 +60,19 @@ fn find_largest_two_digits(digits_vector: &[i32]) -> (i32, i32) {
         }
     }
 
-    (left, right)
+    left * 10 + right
 }
 
-pub fn calculate_two_digit_joltage(path: &PathBuf) -> i32 {
-    let mut total_sum: i32 = 0;
-
-    let reader = match utils::buffered_reader(path) {
-        Ok(reader) => reader,
-        Err(e) => {
-            panic!("failed to open {}: {e}", path.display())
-        }
-    };
-
-    for line in reader.lines() {
-        let line = match line {
-            Ok(line) => line,
-            Err(e) => {
-                eprintln!("Warning: skipping a line, read error: {e}");
-                continue;
-            }
-        };
-        let digits_vector = separate_string_to_digits(&line);
-        let (left, right) = find_largest_two_digits(&digits_vector);
-        total_sum += left * 10 + right;
-    }
-
-    total_sum
+pub fn total_two_digit_joltage(path: &PathBuf) -> i64 {
+    sum_lines(path, |line| max_two_digit_value(&extract_digits(line)))
 }
 
-fn find_largest_twelve_digits(digits: &[i64]) -> Vec<i64> {
+fn max_twelve_digit_value(digits: &[i64]) -> i64 {
     let mut candidate = vec![0; 12];
     let mut pos = 0;
     let mut number_len = digits.len();
     let mut pattern_len = 12;
     let mut candidate_range_len = number_len - pattern_len;
-    candidate[0] = 0;
     let mut i = 0;
 
     while i < digits.len() {
@@ -105,34 +97,160 @@ fn find_largest_twelve_digits(digits: &[i64]) -> Vec<i64> {
         pos += 1;
     }
 
-    candidate
+    candidate.iter().fold(0, |acc, &digit| acc * 10 + digit)
 }
 
-pub fn calculate_multi_digit_joltage(path: &PathBuf) -> i64 {
-    let mut total_sum: i64 = 0;
+pub fn total_twelve_digit_joltage(path: &PathBuf) -> i64 {
+    sum_lines(path, |line| max_twelve_digit_value(&extract_digits(line)))
+}
 
-    let reader = match utils::buffered_reader(path) {
-        Ok(reader) => reader,
-        Err(e) => {
-            panic!("failed to open {}: {e}", path.display())
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::define_day_in_path;
+
+    define_day_in_path!("03");
+
+    mod extract_digits {
+        use super::*;
+
+        #[test]
+        fn empty_string_returns_empty_vec() {
+            assert_eq!(extract_digits(""), vec![]);
         }
-    };
 
-    for line in reader.lines() {
-        let line = match line {
-            Ok(line) => line,
-            Err(e) => {
-                eprintln!("Warning: skipping a line, read error: {e}");
-                continue;
-            }
-        };
-        let digits_vector = separate_string_to_digits_i64(&line);
-        let result = find_largest_twelve_digits(&digits_vector);
-        let result = result.iter().fold(0, |acc, &digit| acc * 10 + digit);
-        total_sum += result;
+        #[test]
+        fn no_digits_returns_empty_vec() {
+            assert_eq!(extract_digits("abcXYZ"), vec![]);
+        }
+
+        #[test]
+        fn mixed_letters_and_digits() {
+            assert_eq!(extract_digits("a1b2c3"), vec![1, 2, 3]);
+        }
+
+        #[test]
+        fn digits_with_spaces() {
+            assert_eq!(extract_digits("1 2 3"), vec![1, 2, 3]);
+        }
+
+        #[test]
+        fn single_digit() {
+            assert_eq!(extract_digits("5"), vec![5]);
+        }
+
+        #[test]
+        fn digits_at_beginning_of_string() {
+            assert_eq!(extract_digits("123abc"), vec![1, 2, 3]);
+        }
+
+        #[test]
+        fn digits_at_end_of_string() {
+            assert_eq!(extract_digits("abc123"), vec![1, 2, 3]);
+        }
+
+        #[test]
+        fn zero_digit() {
+            assert_eq!(extract_digits("0"), vec![0]);
+        }
+
+        #[test]
+        fn multiple_zeros() {
+            assert_eq!(extract_digits("00"), vec![0, 0]);
+        }
+
+        #[test]
+        fn multiple_digits() {
+            let expected = vec![1, 2, 3];
+            assert_eq!(extract_digits("123"), expected);
+        }
+
+        #[test]
+        fn slash_before_zero_is_excluded() {
+            assert_eq!(extract_digits("/"), vec![]);
+        }
+
+        #[test]
+        fn colon_after_nine_is_excluded() {
+            assert_eq!(extract_digits(":"), vec![]);
+        }
+
+        #[test]
+        fn boundary_chars_mixed_with_digits() {
+            assert_eq!(extract_digits("/0:9/"), vec![0, 9]);
+        }
+
+        #[test]
+        fn unicode_characters_do_not_produce_false_positives() {
+            assert_eq!(extract_digits("é"), vec![]);
+        }
     }
 
-    total_sum
+    mod max_two_digit_value {
+        use super::*;
+
+        #[test]
+        fn empty_vector_returns_zero() {
+            assert_eq!(max_two_digit_value(&[]), 0);
+        }
+
+        #[test]
+        fn single_digit_returns_itself() {
+            assert_eq!(max_two_digit_value(&[7]), 7);
+        }
+
+        #[test]
+        fn two_digits_returns_number_unchanged() {
+            assert_eq!(max_two_digit_value(&[4, 2]), 42);
+        }
+
+        #[test]
+        fn two_digits_with_leading_zero() {
+            assert_eq!(max_two_digit_value(&[0, 5]), 5);
+        }
+
+        #[test]
+        fn two_digits_both_zero() {
+            assert_eq!(max_two_digit_value(&[0, 0]), 0);
+        }
+    }
+
+    mod total_two_digit_joltage {
+        use super::*;
+
+        #[test]
+        fn aoc_example() {
+            assert_eq!(total_two_digit_joltage(&path_for("aoc_example.txt")), 357);
+        }
+
+        #[test]
+        fn empty_file() {
+            assert_eq!(total_two_digit_joltage(&path_for("empty_file.txt")), 0);
+        }
+
+        #[test]
+        fn exactly_two_digits() {
+            assert_eq!(
+                total_two_digit_joltage(&path_for("exactly_two_digits.txt")),
+                42
+            );
+        }
+
+        #[test]
+        fn descending_digits() {
+            assert_eq!(total_two_digit_joltage(&path_for("descending.txt")), 98);
+        }
+
+        #[test]
+        fn right_updated_independently() {
+            assert_eq!(total_two_digit_joltage(&path_for("right_updated.txt")), 78);
+        }
+
+        #[test]
+        fn zero_digits() {
+            assert_eq!(total_two_digit_joltage(&path_for("with_zeros.txt")), 0);
+        }
+    }
 }
 
 #[allow(dead_code)]
@@ -178,159 +296,4 @@ fn find_largest_twelve_digits_fast(input: &str) -> Option<i64> {
         .fold(0i64, |acc, &digit| acc * 10 + digit as i64);
 
     Some(result)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::define_day_in_path;
-
-    define_day_in_path!("03");
-
-    mod separate_string_to_digits {
-        use super::*;
-
-        #[test]
-        fn empty_string_returns_empty_vec() {
-            assert_eq!(separate_string_to_digits(""), vec![]);
-        }
-
-        #[test]
-        fn no_digits_returns_empty_vec() {
-            assert_eq!(separate_string_to_digits("abcXYZ"), vec![]);
-        }
-
-        #[test]
-        fn mixed_letters_and_digits() {
-            assert_eq!(separate_string_to_digits("a1b2c3"), vec![1, 2, 3]);
-        }
-
-        #[test]
-        fn digits_with_spaces() {
-            assert_eq!(separate_string_to_digits("1 2 3"), vec![1, 2, 3]);
-        }
-
-        #[test]
-        fn single_digit() {
-            assert_eq!(separate_string_to_digits("5"), vec![5]);
-        }
-
-        #[test]
-        fn digits_at_beginning_of_string() {
-            assert_eq!(separate_string_to_digits("123abc"), vec![1, 2, 3]);
-        }
-
-        #[test]
-        fn digits_at_end_of_string() {
-            assert_eq!(separate_string_to_digits("abc123"), vec![1, 2, 3]);
-        }
-
-        #[test]
-        fn zero_digit() {
-            assert_eq!(separate_string_to_digits("0"), vec![0]);
-        }
-
-        #[test]
-        fn multiple_zeros() {
-            assert_eq!(separate_string_to_digits("00"), vec![0, 0]);
-        }
-
-        #[test]
-        fn multiple_digits() {
-            let expected = vec![1, 2, 3];
-            assert_eq!(separate_string_to_digits("123"), expected);
-        }
-
-        #[test]
-        fn slash_before_zero_is_excluded() {
-            assert_eq!(separate_string_to_digits("/"), vec![]);
-        }
-
-        #[test]
-        fn colon_after_nine_is_excluded() {
-            assert_eq!(separate_string_to_digits(":"), vec![]);
-        }
-
-        #[test]
-        fn boundary_chars_mixed_with_digits() {
-            assert_eq!(separate_string_to_digits("/0:9/"), vec![0, 9]);
-        }
-
-        #[test]
-        fn unicode_characters_do_not_produce_false_positives() {
-            assert_eq!(separate_string_to_digits("é"), vec![]);
-        }
-    }
-
-    mod find_largest_two_digits {
-        use super::*;
-
-        #[test]
-        fn empty_vector_returns_zeros() {
-            assert_eq!(find_largest_two_digits(&[]), (0, 0));
-        }
-
-        #[test]
-        fn single_digit_returns_itself() {
-            assert_eq!(find_largest_two_digits(&[7]), (0, 7));
-        }
-
-        #[test]
-        fn two_digits_returns_pair_unchanged() {
-            assert_eq!(find_largest_two_digits(&[4, 2]), (4, 2));
-        }
-
-        #[test]
-        fn two_digits_with_leading_zero() {
-            assert_eq!(find_largest_two_digits(&[0, 5]), (0, 5));
-        }
-
-        #[test]
-        fn two_digits_both_zero() {
-            assert_eq!(find_largest_two_digits(&[0, 0]), (0, 0));
-        }
-    }
-
-    mod calculate_two_digit_joltage {
-        use super::*;
-
-        #[test]
-        fn aoc_example() {
-            assert_eq!(
-                calculate_two_digit_joltage(&path_for("aoc_example.txt")),
-                357
-            );
-        }
-
-        #[test]
-        fn empty_file() {
-            assert_eq!(calculate_two_digit_joltage(&path_for("empty_file.txt")), 0);
-        }
-
-        #[test]
-        fn exactly_two_digits() {
-            assert_eq!(
-                calculate_two_digit_joltage(&path_for("exactly_two_digits.txt")),
-                42
-            );
-        }
-
-        #[test]
-        fn descending_digits() {
-            assert_eq!(calculate_two_digit_joltage(&path_for("descending.txt")), 98);
-        }
-
-        #[test]
-        fn right_updated_independently() {
-            assert_eq!(
-                calculate_two_digit_joltage(&path_for("right_updated.txt")),
-                78
-            );
-        }
-
-        #[test]
-        fn zero_digits() {
-            assert_eq!(calculate_two_digit_joltage(&path_for("with_zeros.txt")), 0);
-        }
-    }
 }
