@@ -1,7 +1,28 @@
+//! Lobby — Joltage Calculations
+//!
+//! There are Elevators which are currently inoperative and nearby batteries
+//! need to be turned on to get them functioning again. The puzzle input contains
+//! one bank of batteries per line, represented as a string of digit characters
+//! (e.g. `987654321111111`). Each digit represents a battery that can be turned on
+//! or off, turning on a battery contributes its digit to a total "joltage".
+//! The joltage produced by a bank is the number formed by the digits of the
+//! batteries that have been turned on in their original order.
+//!
+//! # Part One
+//! Turn on exactly two batteries in every bank to produce the largest possible
+//! joltage, then sum the resulting joltage from every bank.
+//!
+//! # Part Two
+//! Turn on exactly twelve batteries in every bank to produce the largest possible
+//! joltage, then sum the resulting joltage from every bank.
 use crate::days::utils;
 use std::io::BufRead;
 use std::path::PathBuf;
 
+/// Extracts all ASCII decimal digits from `input`, preserving their order
+/// and skipping any non-digit characters.
+///
+/// Returns a vector containing each extracted digit as an `i64`.
 fn extract_digits(input: &str) -> Vec<i64> {
     input
         .bytes()
@@ -11,6 +32,10 @@ fn extract_digits(input: &str) -> Vec<i64> {
         .collect()
 }
 
+/// Reads the file at `path` line by line, applies `func` to each line and
+/// returns the sum of the results.
+///
+/// Panics if the file cannot be opened. Lines that fail to read are skipped.
 fn sum_lines(path: &PathBuf, func: impl Fn(&str) -> i64) -> i64 {
     let reader = match utils::buffered_reader(path) {
         Ok(reader) => reader,
@@ -35,21 +60,26 @@ fn sum_lines(path: &PathBuf, func: impl Fn(&str) -> i64) -> i64 {
     total_sum
 }
 
-fn max_two_digit_value(digits_vector: &[i64]) -> i64 {
-    if digits_vector.len() < 2 {
-        if digits_vector.is_empty() {
+/// Returns the largest number that can be formed by selecting two digits from
+/// `digits` without changing their order.
+///
+/// Returns `0` for an empty slice and the single digit itself for a
+/// one element slice.
+fn max_two_digit_value(digits: &[i64]) -> i64 {
+    if digits.len() < 2 {
+        if digits.is_empty() {
             return 0;
         }
 
-        return digits_vector[0];
+        return digits[0];
     }
 
-    let mut left = digits_vector[0];
-    let mut right = digits_vector[1];
+    let mut left = digits[0];
+    let mut right = digits[1];
 
-    for (&current, &next) in digits_vector
+    for (&current, &next) in digits
         .iter()
-        .zip(digits_vector.iter().skip(1))
+        .zip(digits.iter().skip(1))
         .skip(1)
     {
         if current > left {
@@ -63,10 +93,18 @@ fn max_two_digit_value(digits_vector: &[i64]) -> i64 {
     left * 10 + right
 }
 
+/// Part 1 — sums the largest joltage each bank can produce when exactly two
+/// batteries are turned on.
+///
+/// See [`max_two_digit_value`] for the selection logic of the joltage.
 pub fn total_two_digit_joltage(path: &PathBuf) -> i64 {
     sum_lines(path, |line| max_two_digit_value(&extract_digits(line)))
 }
 
+/// Returns the largest number that can be formed by selecting twelve digits from
+/// `digits` without changing their order.
+///
+/// Returns `0` for a slice smaller than 12 digits.
 fn max_twelve_digit_value(digits: &[i64]) -> i64 {
     if digits.len() < 12 {
         return 0;
@@ -104,6 +142,10 @@ fn max_twelve_digit_value(digits: &[i64]) -> i64 {
     candidate.iter().fold(0, |acc, &digit| acc * 10 + digit)
 }
 
+/// Part 2 — sums the largest joltage each bank can produce when exactly
+/// twelve batteries are turned on.
+///
+/// See [`max_twelve_digit_value`] for the selection logic of the joltage.
 pub fn total_twelve_digit_joltage(path: &PathBuf) -> i64 {
     sum_lines(path, |line| max_twelve_digit_value(&extract_digits(line)))
 }
@@ -436,6 +478,9 @@ mod tests {
     }
 }
 
+/// Alternative implementation of [`max_twelve_digit_value`] that is
+/// more performant. Uses a monotonic stack. This function is unused
+/// and only kept for reference.
 #[allow(dead_code)]
 fn find_largest_twelve_digits_fast(input: &str) -> Option<i64> {
     const TARGET_LEN: usize = 12;
