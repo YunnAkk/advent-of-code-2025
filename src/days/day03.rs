@@ -68,6 +68,10 @@ pub fn total_two_digit_joltage(path: &PathBuf) -> i64 {
 }
 
 fn max_twelve_digit_value(digits: &[i64]) -> i64 {
+    if digits.len() < 12 {
+        return 0;
+    }
+
     let mut candidate = vec![0; 12];
     let mut pos = 0;
     let mut number_len = digits.len();
@@ -186,6 +190,36 @@ mod tests {
         }
     }
 
+    // TODO
+    mod sum_lines {
+        use super::*;
+
+        #[test]
+        fn empty_file_never_calls_func() {
+            assert_eq!(sum_lines(&path_for("empty_file.txt"), |_| 1), 0);
+        }
+
+        #[test]
+        fn single_line_applies_func_once() {
+            assert_eq!(
+                sum_lines(&path_for("exactly_two_digits.txt"), |line| line.len()
+                    as i64),
+                2
+            );
+        }
+
+        #[test]
+        fn multiple_lines_are_accumulated_in_order() {
+            assert_eq!(sum_lines(&path_for("multiple_lines.txt"), |_| 1), 3);
+        }
+
+        #[test]
+        #[should_panic]
+        fn missing_file_panics() {
+            sum_lines(&path_for("does_not_exist.txt"), |_| 1);
+        }
+    }
+
     mod max_two_digit_value {
         use super::*;
 
@@ -200,12 +234,12 @@ mod tests {
         }
 
         #[test]
-        fn two_digits_returns_number_unchanged() {
+        fn two_digits_return_number_unchanged() {
             assert_eq!(max_two_digit_value(&[4, 2]), 42);
         }
 
         #[test]
-        fn two_digits_with_leading_zero() {
+        fn two_digits_with_leading_zeros() {
             assert_eq!(max_two_digit_value(&[0, 5]), 5);
         }
 
@@ -249,6 +283,155 @@ mod tests {
         #[test]
         fn zero_digits() {
             assert_eq!(total_two_digit_joltage(&path_for("with_zeros.txt")), 0);
+        }
+    }
+
+    mod max_twelve_digit_value {
+        use super::*;
+
+        #[test]
+        fn empty_vector_returns_zero() {
+            assert_eq!(max_twelve_digit_value(&[]), 0);
+        }
+
+        #[test]
+        fn twelve_digits_return_number_unchanged() {
+            assert_eq!(
+                max_twelve_digit_value(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2]),
+                123456789012
+            );
+        }
+
+        #[test]
+        fn extra_leading_zeroes_skipped() {
+            assert_eq!(
+                max_twelve_digit_value(&[0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2]),
+                123456789012
+            );
+        }
+
+        #[test]
+        fn multiple_zeroes_return_zero() {
+            assert_eq!(
+                max_twelve_digit_value(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+                0
+            );
+        }
+
+        #[test]
+        fn early_smaller_digit_skipped() {
+            assert_eq!(
+                max_twelve_digit_value(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3]),
+                234567890123
+            );
+        }
+
+        #[test]
+        fn high_digit_at_the_end() {
+            assert_eq!(
+                max_twelve_digit_value(&[9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 9]),
+                987654321009
+            );
+        }
+
+        #[test]
+        fn multiple_skipped_digits() {
+            assert_eq!(
+                max_twelve_digit_value(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6]),
+                567890123456
+            );
+        }
+
+        #[test]
+        fn less_than_twelve_digits_returns_zero() {
+            assert_eq!(max_twelve_digit_value(&[1_i64; 11]), 0);
+        }
+
+        #[test]
+        fn maximum_digits_leftmost_candidate_kept() {
+            assert_eq!(
+                max_twelve_digit_value(&[9, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8]),
+                991111111118
+            );
+        }
+
+        #[test]
+        fn aoc_examples() {
+            let cases: [(Vec<i64>, i64); 4] = [
+                (
+                    vec![9, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1],
+                    987654321111,
+                ),
+                (
+                    vec![8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9],
+                    811111111119,
+                ),
+                (
+                    vec![2, 3, 4, 2, 3, 4, 2, 3, 4, 2, 3, 4, 2, 7, 8],
+                    434234234278,
+                ),
+                (
+                    vec![8, 1, 8, 1, 8, 1, 9, 1, 1, 1, 1, 2, 1, 1, 1],
+                    888911112111,
+                ),
+            ];
+
+            for (i, (input, expected)) in cases.into_iter().enumerate() {
+                assert_eq!(
+                    max_twelve_digit_value(&input),
+                    expected,
+                    "Failed for case at index: {i}",
+                )
+            }
+        }
+    }
+
+    mod total_twelve_digit_joltage {
+        use super::*;
+
+        #[test]
+        fn aoc_example() {
+            assert_eq!(
+                total_twelve_digit_joltage(&path_for("aoc_example.txt")),
+                3121910778619
+            );
+        }
+
+        #[test]
+        fn empty_file() {
+            assert_eq!(total_twelve_digit_joltage(&path_for("empty_file.txt")), 0);
+        }
+
+        #[test]
+        fn less_than_twelve_digits_returns_zero() {
+            assert_eq!(
+                total_twelve_digit_joltage(&path_for("less_than_twelve_digits.txt")),
+                0
+            );
+        }
+
+        #[test]
+        fn multiple_lines() {
+            assert_eq!(
+                total_twelve_digit_joltage(&path_for("multiple_lines.txt")),
+                1111111110123
+            );
+        }
+
+        #[test]
+        fn non_digits() {
+            assert_eq!(
+                total_twelve_digit_joltage(&path_for("non_digits.txt")),
+                123456789012
+            );
+        }
+
+        #[test]
+        fn digits_are_not_combined_across_lines() {
+            assert_eq!(
+                total_twelve_digit_joltage(&path_for("digits_split_across_lines.txt")),
+                0
+            );
         }
     }
 }
