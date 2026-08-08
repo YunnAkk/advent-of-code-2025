@@ -19,7 +19,7 @@ Within each bank, exactly two batteries must be turned on. The joltage that the 
 Summing up the maximum joltage from each individual bank gives $98 + 89 + 78 + 92 = 357$. The task is to find the maximum possible joltage for each bank in the input file and calculate their overall sum.
 
 ### Finding the Optimal Pair in One Pass
-Each bank is a string of digits $d_0, d_1, \dots, d_{n-1}$. Because the battery contributing the tens digit must physically precede the battery contributing the ones digit, any valid combination is constrained to indices $i < j$, where $i$ and $j$ represent indices over the string of digits and the joltage it produces is $v(i,j) = 10 \cdot d_i + d_j$. This ordering constraint is what makes the problem a subsequence selection rather than a simple max/second-max query.
+Each bank is a string of digits $d_0, d_1, \dots, d_{n-1}$. Because the battery contributing the tens digit must physically precede the battery contributing the ones digit, any valid combination is constrained to indices $i < j$, where $i$ and $j$ represent indices over the string of digits and the joltage it produces is $J(i,j) = 10 \cdot d_i + d_j$. This ordering constraint is what makes the problem a subsequence selection rather than a simple max/second-max query.
 
 A brute force solution would check every valid pair $(i, j)$ with $i < j$. For a bank of $n$ digits, the count of such pairs is $(n-1) + (n-2) + \dots + 1$, since the digit at position $0$ can pair with any of the $n-1$ digits after it, the digit at position $1$ with any of the remaining $n-2$, and so on down to the second-to-last digit, which pairs only with the last. This sum has the closed form $\binom{n}{2} = \frac{n(n-1)}{2}$ (the standard combinatorial count of unordered pairs drawn from $n$ elements) which expands to $\frac{1}{2}n^2 - \frac{1}{2}n$. As $n$ grows, the $n^2$ term dominates, so the brute force cost scales as $O(n^2)$. For the joltage ratings given here $n$ is small, but the structure of the problem admits an $O(n)$ single-pass solution, which is what the `max_two_digit_value` function implements.
 
@@ -70,19 +70,18 @@ Note the asymmetry in what is compared, `current` (the digit at the present inde
 A subtler consequence of the outer `.skip(1)` on the zipped iterator is that `current` ranges only over $d_1, \dots, d_{n-2}$, the last digit $d_{n-1}$ is never offered as a candidate for `left`. This is correct by construction: the last digit has no successor to pair with as a ones digit, so it must never be promoted to the tens position. The base case handles the symmetric edge at the front of the array by initializing `left = digits[0]` and `right = digits[1]` before the loop begins, since $d_0$ is a valid tens digit candidate that the skipped first pair of the iterator would otherwise miss.
 
 ## Part 2: Extending the Selection to Twelve Digits
-As in part one, the objective is still to find the largest possible joltage for each bank. However, instead of turning on exactly 2 batteries, 12 batteries have to be turned on. Consider the same example banks as above
+As in part one, the objective is still to find the largest possible joltage for each bank. However, instead of turning on exactly $2$ batteries, $12$ batteries have to be turned on. Consider the same example banks as above
 
-```
-987654321111111
-811111111111119
-234234234234278
-818181911112111
-```
+$987654321111111$  
+$811111111111119$  
+$234234234234278$  
+$818181911112111$
+
 
 - In $987654321111111$: The largest possible joltage is $987654321111$, created by turning on the first 12 batteries and leaving out the remaining ones at the end.
-- In $811111111111119$: The largest possible joltage is $811111111119$, created by turning on the first battery ($8$), the last battery ($9$) and ten of the $1$s in between.
+- In $811111111111119$: The largest possible joltage is $811111111119$, created by turning on the first battery ($8$), the last battery ($9$) and ten of the $1$ in between.
 - In $234234234234278$: The largest possible joltage is $434234234278$, created by turning on the first $4$ (the third battery) and all batteries from the fifth position onward.
-- In $818181911112111$: The largest possible joltage is $888911112111$, created by turning on all three $8$s, the $9$ and all subsequent batteries, while skipping the three $1$s interleaved near the beginning.
+- In $818181911112111$: The largest possible joltage is $888911112111$, created by turning on all three $8$, the $9$ and all subsequent batteries, while skipping the three $1$ interleaved near the beginning.
 
 The final step of summing the maximum joltage of each bank remains the same.
 

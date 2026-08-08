@@ -4,14 +4,14 @@ The problem involves a list of ID ranges, the task is to find every invalid ID w
 
 An ID is considered invalid if it consists of a single sequence of digits repeated exactly twice, with no leading zeroes permitted. For example, $11$, $99$, $1010$ and $1188511885$ are all invalid IDs, since each is some digit sequence written twice in succession. Numbers such as $0101$ are not IDs at all, but $101$ is a valid ID and should be ignored. Given the example below
 
-- $11$-$22$ has two invalid IDs, $11$ and $22$.
-- $95$-$115$ has one invalid ID, $99$.
-- $998$-$1012$ has one invalid ID, $1010$.
-- $1188511880$-$1188511890$ has one invalid ID, $1188511885$.
-- $222220$-$222224$ has one invalid ID, $222222$.
-- $1698522$-$1698528$ contains no invalid IDs.
-- $446443$-$446449$ has one invalid ID, $446446$.
-- $38593856$-$38593862$ has one invalid ID, $38593859$.
+- $11$ - $22$ has two invalid IDs, $11$ and $22$.
+- $95$ - $115$ has one invalid ID, $99$.
+- $998$ - $1012$ has one invalid ID, $1010$.
+- $1188511880$ - $1188511890$ has one invalid ID, $1188511885$.
+- $222220$ - $222224$ has one invalid ID, $222222$.
+- $1698522$ - $1698528$ contains no invalid IDs.
+- $446443$ - $446449$ has one invalid ID, $446446$.
+- $38593856$ - $38593862$ has one invalid ID, $38593859$.
 - The remaining ranges contain no invalid IDs.
 
 Summing all invalid IDs found in the ranges above yields $1227775554$.
@@ -230,7 +230,7 @@ Next we have to handle a critical challenge in this implementation which arises 
 
 If the algorithm iterates through all possible pattern lengths and repetition factors without a uniqueness constraint, a single value would be aggregated into the total sum multiple times leading to an incorrect result. To ensure each periodic number is counted exactly once, we must enforce the condition that $P$ is a primitive pattern. A pattern is defined as primitive if it cannot be further decomposed into a smaller repeating sub unit. In the example above, only $P=1$ is primitive. $11$ and $111$ are periodic repetitions of the fundamental unit $1$.
 
-#### The is_primitive_pattern Verification
+### The is_primitive_pattern Verification
 Before adding a value to the summation, the function `is_primitive_pattern` is invoked to validate the primitivity of the current pattern. The logic proceeds in two steps
 
 **1. Candidate Period Identification**: The function iterates through all possible sub periods $T$ where $1 \leq T < P$. A sub period $T$ is only a candidate for periodicity if it is a proper divisor of $P$. If $T$ does not divide $P$ evenly, it is mathematically impossible for the pattern to be a perfect repetition of a block of length $T$.
