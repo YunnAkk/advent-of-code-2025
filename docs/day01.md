@@ -1,5 +1,5 @@
 # Day 1 — Secret Entrance
-## Counting Full Stops at Zero
+## Part 1: Counting Full Stops at Zero
 The problem involves a safe with a dial marked $0$ through $99$. The dial can rotate clockwise and counterclockwise, producing a "click" at each number it passes. It may start at any position, however in this challenge it starts at 50.
 
 <picture>
@@ -25,7 +25,7 @@ Consider an initial position of $50$ and the instruction sequence `R20`, `L75`, 
 
 The objective is to count the number of times the dial rests on $0$ after a rotation. In this example, the dial reaches $0$ twice. Thus, the password is $2$.
 
-## Normalizing the Dial Position
+### Normalizing the Dial Position
 Inspection of the input file reveals that some instructions rotate the dial by more than a single full revolution (e.g., `R895`). Consequently, the implementation must account for the dial's wrap-around behavior.
 
 Since only the resting position relative to $0$ is relevant, complete revolutions have no effect on the result. The dial has $100$ positions $[0, 99]$, thus one full revolution corresponds to exactly $100$ clicks. This value serves as the modulus used to normalize the dial position after each operation.
@@ -44,7 +44,7 @@ Let $P$ be the calculated position and $R$ be the full rotation length, which is
 2. Adding $R$ (`+ FULL_ROTATION`) shifts the interval to $[1, 2R-1] = [1, 199]$. This maps negative numbers to their correct positive equivalent.
 3. Finally, applying $\bmod R$ (`(...) % FULL_ROTATION`) again maps the result to the interval $[0, R - 1] = [0, 99]$
 
-## Counting Zero Crossings
+## Part 2: Counting Zero Crossings
 In this subsequent part, the objective shifts from counting only rotations that end at $0$ to counting the number of times the dial passes through zero during rotation.
 
 Consider a sequence starting at 50 with the instructions `L60`, `R15`, `R200`
@@ -58,7 +58,7 @@ Consider a sequence starting at 50 with the instructions `L60`, `R15`, `R200`
 
 In this case, the dial passed through $0$ a total of $4$ times, so the password would be $4$.
 
-## Decomposing Rotations into Revolutions and Remainder
+### Decomposing Rotations into Revolutions and Remainder
 The existing position update logic from the previous part can be retained. Only the counting logic needs to change. Each rotation is decomposed into two components, the **full revolutions** and a **remainder**.
 
 **Full revolutions**: Every complete revolution of 100 clicks crosses 0 exactly once, regardless of the starting position. The count of full revolutions is simply `instruction.turns / FULL_ROTATION` and is added directly to the counter.

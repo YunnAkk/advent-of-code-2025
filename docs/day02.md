@@ -1,5 +1,5 @@
 # Day 2 — Gift Shop
-## Invalid ID Ranges
+## Part 1: Invalid ID Ranges
 The problem involves a list of ID ranges, the task is to find every invalid ID within those ranges and sum them. The input consists of comma separated ranges, each written as `first-last`, where `first` and `last` denote the inclusive bounds of that range.
 
 An ID is considered invalid if it consists of a single sequence of digits repeated exactly twice, with no leading zeroes permitted. For example, $11$, $99$, $1010$ and $1188511885$ are all invalid IDs, since each is some digit sequence written twice in succession. Numbers such as $0101$ are not IDs at all, but $101$ is a valid ID and should be ignored. Given the example below
@@ -16,7 +16,7 @@ An ID is considered invalid if it consists of a single sequence of digits repeat
 
 Summing all invalid IDs found in the ranges above yields $1227775554$.
 
-## Splitting Numbers to Detect Doubled Sequences
+### Splitting Numbers to Detect Doubled Sequences
 My initial approach was to split the input number in half, given a number such as $9027$, this yields $90$ for the left half and $27$ for the right half and then compare the raw byte/ASCII value of the two halves. If they are identical, the number is an invalid ID and we accumulate it into a running total. We then increment to $9028$ and repeat. While this could work, it's inefficient. It performs a comparison for every number in the range. For a range containing $10\,000$ numbers, this results in $O(n)$ comparisons where $n$ is the size of the range, here that would correspond to $O(10\,000)$.
 
 This inefficiency is particularly apparent for numbers with an odd digit count. Consider the number $10721$. Splitting it yields either a left half of $10$ and a right half of $721$ or a left half of $107$ and a right half of $21$. In neither case can the halves match, so no number with an odd digit count can ever be an invalid ID. Every comparison within such a range is wasted work and we should skip these ranges entirely.
@@ -86,7 +86,7 @@ else {
 }
 ```
 
-## Repeating Sequences of Any Length
+## Part 2: Repeating Sequences of Any Length
 Building on the previous part, the definition of an invalid ID is broadened. Rather than requiring a digit sequence to repeat exactly twice, an ID is now considered invalid if it consists of some digit sequence repeated two or more times in succession. For example, $12341234$ is $1234$ repeated twice, $123123123$ is $123$ repeated three times, $1212121212$ is $12$ repeated five times and $1111111$ is $1$ repeated seven times.
 
 As before, no ID has leading zeroes and the same list of ranges from Part 1 is used. Applying this expanded definition to the example ranges:
@@ -105,7 +105,7 @@ As before, no ID has leading zeroes and the same list of ranges from Part 1 is u
 
 Summing all invalid IDs found in the ranges above under this new rule yields $4174379265$. The task is to apply this expanded definition to the puzzle input and report the resulting sum.
 
-## Generalizing to Periodic Patterns
+### Generalizing to Periodic Patterns
 While the bilateral partitioning used in Part 1 effectively identifies IDs that repeat exactly twice, it lacks the flexibility to generalize to sequences with arbitrary repetition frequencies. To identify invalid IDs defined by repeating sequences, we leverage the mathematical property of periodicity. A periodic ID of total length $L$ is formed by a pattern (prefix) of length $P$ that repeats $k$ times. This relationship is defined by
 
 $$L = P \cdot k$$

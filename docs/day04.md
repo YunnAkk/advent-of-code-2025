@@ -1,3 +1,3 @@
 # Day 4
 ## Part 1
-Will be filled out Soon :smile:
+This will be filled out soon. In the meantime, take this: :crown: You deserve it for reading this far!
