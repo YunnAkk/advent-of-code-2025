@@ -105,6 +105,7 @@ http-client.private.env.json
 .idea/.gitignore
 .idea/inspectionProfiles
 .idea/markdown.xml
+.idea/codeStyleConfig.xml
 
 # Exclude Puzzle Input
 input.txt
